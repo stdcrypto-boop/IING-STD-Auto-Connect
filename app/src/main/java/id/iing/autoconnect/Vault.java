@@ -1,0 +1,7 @@
+package id.iing.autoconnect;
+import android.content.*;import android.security.keystore.*;import android.util.Base64;import java.security.*;import javax.crypto.*;import javax.crypto.spec.*;
+final class Vault{
+ static SecretKey key()throws Exception{KeyStore k=KeyStore.getInstance("AndroidKeyStore");k.load(null);if(!k.containsAlias("bolt")){KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");g.init(new KeyGenParameterSpec.Builder("bolt",3).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());g.generateKey();}return (SecretKey)k.getKey("bolt",null);}
+ static void save(Context c,String p)throws Exception{Cipher x=Cipher.getInstance("AES/GCM/NoPadding");x.init(Cipher.ENCRYPT_MODE,key());c.getSharedPreferences("secret",0).edit().putString("iv",Base64.encodeToString(x.getIV(),2)).putString("data",Base64.encodeToString(x.doFinal(p.getBytes("UTF-8")),2)).apply();}
+ static String load(Context c)throws Exception{SharedPreferences p=c.getSharedPreferences("secret",0);Cipher x=Cipher.getInstance("AES/GCM/NoPadding");x.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(p.getString("iv",""),2)));return Base64.encodeToString(x.doFinal(Base64.decode(p.getString("data",""),2)),2);}
+}
